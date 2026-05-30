@@ -1,7 +1,7 @@
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local eggToolsFolder = ReplicatedStorage:WaitForChild("EggTools")
+local animalToolsFolder = ReplicatedStorage:WaitForChild("AnimalTools")
 
 -- Single global event listener for ANY proximity prompt triggered in the entire game
 ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
@@ -30,9 +30,8 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 
 	-- Look for a tool named after the animal type or find it by its matching attribute
 	local toolToGive = nil
-	for _, tool in ipairs(eggToolsFolder:GetChildren()) do
-		local eggPart = tool:FindFirstChild("Egg")
-		if eggPart and eggPart:GetAttribute("AnimalType") == animalType then
+	for _, tool in ipairs(animalToolsFolder:GetChildren()) do
+		if tool and tool:GetAttribute("TemplateName") == animalType then
 			toolToGive = tool
 			break
 		end
@@ -40,7 +39,8 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 
 	-- Fallback check: try looking by name if attributes aren't matching perfectly
 	if not toolToGive then
-		toolToGive = eggToolsFolder:FindFirstChild(animalType .. "Egg") or eggToolsFolder:FindFirstChild("CommonEgg")
+		toolToGive = animalToolsFolder:FindFirstChild(animalType .. "Egg")
+			or animalToolsFolder:FindFirstChild("CommonEgg")
 	end
 
 	-- 4. Execute the pickup
@@ -49,15 +49,23 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 		local toolClone = toolToGive:Clone()
 		toolClone.Parent = inventory -- Puts the egg tool directly back into their hotbar inventory
 
+		-- 5. DECREMENT PLOT COUNTER STATE
+		local farmPart = animalModel.Parent
+		print("Decrementing CurrentAnimals count for farm part: " .. farmPart.Name)
+		local currentCount = farmPart:GetAttribute("CurrentAnimals") or 0
+		farmPart:SetAttribute("CurrentAnimals", currentCount - 1)
+
 		animalModel:Destroy() -- Safely removes the animal from the world grid
 		print(
 			string.format(
-				"♻️ %s successfully picked up their %s and received their egg tool back.",
+				"♻️ %s successfully picked up their %s and received their animal back.",
 				player.Name,
 				animalType
 			)
 		)
 	else
-		warn("❌ Could not find a matching egg tool in ReplicatedStorage.EggTools for type: " .. tostring(animalType))
+		warn(
+			"❌ Could not find a matching egg tool in ReplicatedStorage.AnimalTools for type: " .. tostring(animalType)
+		)
 	end
 end)
