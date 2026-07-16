@@ -4,7 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local AnimalSpawner = {}
 local animalTemplates = ReplicatedStorage:WaitForChild("Animals")
 
--- Centralized Spawner Function (Our core React-like functional component)
+-- Centralized Spawner Function
 function AnimalSpawner.spawn(player: Player, animalType: string, spawnCFrame: CFrame, farmPart: Part): Model?
 	local sourceTemplate = animalTemplates:FindFirstChild(animalType)
 	if not sourceTemplate then
@@ -30,7 +30,7 @@ function AnimalSpawner.spawn(player: Player, animalType: string, spawnCFrame: CF
 	animalClone:SetAttribute("Player", player.Name)
 	animalClone:SetAttribute("AnimalType", animalType)
 
-	-- Calculate random physical traits (e.g., weight between 5.0 and 20.0 kg)
+	-- Calculate random physical traits (Replace with dedicated system later)
 	local randomWeight = math.round((math.random() * 15 + 5) * 10) / 10
 	animalClone:SetAttribute("Weight", randomWeight)
 

@@ -5,7 +5,6 @@ local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 local mouse = LocalPlayer:GetMouse()
 local spawnEvent = ReplicatedStorage:WaitForChild("SpawnAnimalEvent")
-local animalTemplates = ReplicatedStorage:WaitForChild("PreviewAnimals")
 
 local previewModel = nil
 local renderConnection = nil
@@ -36,10 +35,11 @@ end
 
 local function handleEquippedTool(tool: Tool)
 	local templateName = tool:GetAttribute("TemplateName")
-	local folderName = tool:GetAttribute("TemplateFolder")
+	-- local folderName = tool:GetAttribute("TemplateFolder")
+	local folderName = ReplicatedStorage:FindFirstChild("Animals") and "Animals" or nil
 
 	-- Double-check safety fallback
-	if not templateName or not folderName then
+	if not templateName then
 		warn(string.format("⚠️ Tool '%s' has preview enabled but is missing asset setup attributes!", tool.Name))
 		return
 	end

@@ -19,9 +19,8 @@ spawnEvent.OnServerEvent:Connect(function(player, clickPosition)
 	end
 
 	local templateName = activeTool:GetAttribute("TemplateName")
-	local folderName = activeTool:GetAttribute("TemplateFolder")
 
-	if not templateName or not folderName then
+	if not templateName then
 		warn("❌ Server: Equipped tool is missing placement attributes.")
 		return
 	end
@@ -49,12 +48,10 @@ spawnEvent.OnServerEvent:Connect(function(player, clickPosition)
 		return
 	end
 
-	-- 4. DESTROY THE TOOL FIRST (Prevents any parenting desyncs)
-	-- We grab the reference data we need first, then wipe the item from their hands
+	-- 4. DESTROY THE TOOL FIRST
 	activeTool:Destroy()
 
 	-- 5. RUN THE CENTRAL SPAWNER WITH STRICT EXPLICIT PARNTING
-	-- We pass the exact farmZone part instance to guarantee it drops in the workspace layout
 	local success = AnimalSpawner.spawn(player, templateName, CFrame.new(clickPosition), farmZone)
 
 	if success then
@@ -62,7 +59,7 @@ spawnEvent.OnServerEvent:Connect(function(player, clickPosition)
 		spawnEvent:FireClient(player, true)
 		print(string.format("✅ Successfully placed %s for %s", templateName, player.Name))
 	else
-		-- If the spawner failed for some technical reason, let the client re-try
+		-- If the spawner failed for some technical reason, let the client retry
 		warn("❌ Server: Central spawner function failed to generate instance.")
 		spawnEvent:FireClient(player, false)
 	end
