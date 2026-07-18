@@ -35,11 +35,10 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	end
 
 	-- 4. VALIDATE COMPONENT TAG MATCHES
-	local acceptedTag = incubatorZone:GetAttribute("AcceptedTag") or "Egg"
-	local itemTag = activeTool:GetAttribute("ItemTag")
+	local acceptedTag = "Egg"
 
-	if itemTag ~= acceptedTag then
-		warn(string.format("⛔ This incubator only accepts '%s' items, not '%s'!", acceptedTag, tostring(itemTag)))
+	if not CollectionService:HasTag(activeTool, acceptedTag) then
+		warn(string.format("⛔ This incubator only accepts '%s' items!", acceptedTag))
 		return
 	end
 

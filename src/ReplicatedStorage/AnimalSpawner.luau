@@ -46,7 +46,7 @@ function AnimalSpawner.spawn(player: Player, animalType: string, spawnCFrame: CF
 	local currentCount = farmPart:GetAttribute("CurrentAnimals") or 0
 	farmPart:SetAttribute("CurrentAnimals", currentCount + 1)
 
-	print(string.format("✨ [AnimalSpawner] Successfully initialized %s for %s", animalType, player.Name))
+	-- print(string.format("✨ [AnimalSpawner] Successfully initialized %s for %s", animalType, player.Name))
 	return animalClone
 end
 

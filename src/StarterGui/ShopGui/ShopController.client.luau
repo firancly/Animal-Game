@@ -252,7 +252,7 @@ local function setupStevePrompt()
 			end
 		end)
 
-		print("✅ Securely connected Garden Egg Shop to Steve's ProximityPrompt!")
+		-- print("✅ Securely connected Garden Egg Shop to Steve's ProximityPrompt!")
 	else
 		warn("⚠️ Could not find Steve, the Buy part, or the ProximityPrompt in Workspace!")
 	end

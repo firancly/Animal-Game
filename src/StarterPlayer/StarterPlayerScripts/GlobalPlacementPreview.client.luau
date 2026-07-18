@@ -25,7 +25,7 @@ end
 
 local function setupPreviewVisuals(model)
 	for _, part in ipairs(model:GetDescendants()) do
-		if part:IsA("BasePart") then
+		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
 			part.Transparency = 0.5
 			part.CanCollide = false
 			part.CastShadow = false

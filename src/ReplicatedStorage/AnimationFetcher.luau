@@ -1,0 +1,53 @@
+local AnimationFetcher = {}
+
+local ANIMATION_IDS = {
+	Penguin = "rbxassetid://109507315801634",
+}
+
+local function getAnimator(humanoid: Humanoid): Animator
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		animator = Instance.new("Animator")
+		animator.Parent = humanoid
+	end
+	return animator
+end
+
+local ATTRIBUTE_WAIT_TIMEOUT = 5 -- seconds to allow for attribute replication on join
+
+local function waitForAttribute(instance: Instance, attributeName: string, timeout: number)
+	local value = instance:GetAttribute(attributeName)
+	local elapsed = 0
+	while value == nil and elapsed < timeout do
+		task.wait(0.1)
+		elapsed += 0.1
+		value = instance:GetAttribute(attributeName)
+	end
+	return value
+end
+
+function AnimationFetcher.loadWalkTrack(animal: Model, humanoid: Humanoid): AnimationTrack?
+	local animalType = waitForAttribute(animal, "AnimalType", ATTRIBUTE_WAIT_TIMEOUT)
+	local assetId = animalType and ANIMATION_IDS[animalType]
+	if not assetId then
+		warn(
+			string.format(
+				"⚠️ No walk animation registered for AnimalType %q on %s",
+				tostring(animalType),
+				animal.Name
+			)
+		)
+		return nil
+	end
+
+	local anim = Instance.new("Animation")
+	anim.AnimationId = assetId
+
+	local track = getAnimator(humanoid):LoadAnimation(anim)
+	print(
+		string.format("🎞️ Loaded walk track for %s (%s), length=%s", animal.Name, assetId, tostring(track.Length))
+	)
+	return track
+end
+
+return AnimationFetcher
