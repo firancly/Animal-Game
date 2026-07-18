@@ -1,26 +1,54 @@
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 
 local LocalPlayer = Players.LocalPlayer
 
-local function updatePromptVisibility(animal: Instance)
-	if not animal:IsA("Model") then
-		return
-	end
+local ATTRIBUTE_WAIT_TIMEOUT = 5
 
-	local prompt = animal:FindFirstChild("PickupPrompt", true) :: ProximityPrompt?
-	if not prompt then
-		return
-	end
-
-	local ownerName = animal:GetAttribute("Player")
-	prompt.Enabled = (ownerName == LocalPlayer.Name)
+local function findOwnerHolder(prompt: ProximityPrompt): Instance?
+	return prompt:FindFirstAncestorOfClass("Model") or prompt.Parent
 end
 
--- Update for new animals
-CollectionService:GetInstanceAddedSignal("Animal"):Connect(updatePromptVisibility)
+local function waitForAttribute(instance: Instance, attributeName: string, timeout: number)
+	local value = instance:GetAttribute(attributeName)
+	local elapsed = 0
+	while value == nil and elapsed < timeout do
+		task.wait(0.1)
+		elapsed += 0.1
+		value = instance:GetAttribute(attributeName)
+	end
+	return value
+end
 
--- Update for existing
-for _, animal in ipairs(CollectionService:GetTagged("Animal")) do
-	updatePromptVisibility(animal)
+local function updatePromptVisibility(prompt: ProximityPrompt)
+	local owner = findOwnerHolder(prompt)
+	if not owner then
+		return
+	end
+
+	waitForAttribute(owner, "Player", ATTRIBUTE_WAIT_TIMEOUT)
+
+	local function refresh()
+		local ownerName = owner:GetAttribute("Player")
+		if ownerName == nil then
+			return
+		end
+		prompt.Enabled = (ownerName == LocalPlayer.Name)
+	end
+
+	refresh()
+	owner:GetAttributeChangedSignal("Player"):Connect(refresh)
+end
+
+local function onDescendantAdded(descendant: Instance)
+	if descendant:IsA("ProximityPrompt") then
+		task.spawn(updatePromptVisibility, descendant)
+	end
+end
+
+workspace.DescendantAdded:Connect(onDescendantAdded)
+
+for _, descendant in ipairs(workspace:GetDescendants()) do
+	if descendant:IsA("ProximityPrompt") then
+		task.spawn(updatePromptVisibility, descendant)
+	end
 end
