@@ -3,6 +3,7 @@ local CollectionService = game:GetService("CollectionService")
 
 local AnimalSpawner = {}
 local animalTemplates = ReplicatedStorage:WaitForChild("Animals")
+local AnimalConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("AnimalConfig"))
 
 -- Centralized Spawner Function
 function AnimalSpawner.spawn(player: Player, animalType: string, spawnCFrame: CFrame, farmPart: Part): Model?
@@ -26,12 +27,21 @@ function AnimalSpawner.spawn(player: Player, animalType: string, spawnCFrame: CF
 	end
 	animalClone.PrimaryPart = rootPart
 
+	-- 2b. ASSIGN COLLISION GROUP so it collides properly with the ground
+	for _, part in ipairs(animalClone:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.CollisionGroup = "Animals"
+		end
+	end
+
 	-- 3. INITIALIZE STATE ATTRIBUTES & TAGS
 	animalClone:SetAttribute("Player", player.Name)
 	animalClone:SetAttribute("AnimalType", animalType)
 
 	-- Calculate random physical traits (Replace with dedicated system later)
-	local randomWeight = math.round((math.random() * 15 + 5) * 10) / 10
+	local config = AnimalConfig[animalType]
+	local randomWeight = math.round((math.random() * (config.MaxWeight - config.MinWeight) + config.MinWeight) * 10)
+		/ 10
 	animalClone:SetAttribute("Weight", randomWeight)
 
 	-- Tag globally so CollectionService systems find it

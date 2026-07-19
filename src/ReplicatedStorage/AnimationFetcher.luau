@@ -1,8 +1,6 @@
 local AnimationFetcher = {}
 
-local ANIMATION_IDS = {
-	Penguin = "rbxassetid://109507315801634",
-}
+local AnimalConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Configs"):WaitForChild("AnimalConfig"))
 
 local function getAnimator(humanoid: Humanoid): Animator
 	local animator = humanoid:FindFirstChildOfClass("Animator")
@@ -28,15 +26,17 @@ end
 
 function AnimationFetcher.loadWalkTrack(animal: Model, humanoid: Humanoid): AnimationTrack?
 	local animalType = waitForAttribute(animal, "AnimalType", ATTRIBUTE_WAIT_TIMEOUT)
-	local assetId = animalType and ANIMATION_IDS[animalType]
-	if not assetId then
-		warn(
-			string.format(
-				"⚠️ No walk animation registered for AnimalType %q on %s",
-				tostring(animalType),
-				animal.Name
-			)
-		)
+	local config = animalType and AnimalConfig[animalType]
+	local assetId = config and config.WalkAnimationId
+
+	if not assetId or assetId == "" then
+		-- warn(
+		-- 	string.format(
+		-- 		"⚠️ No walk animation registered for AnimalType %q on %s",
+		-- 		tostring(animalType),
+		-- 		animal.Name
+		-- 	)
+		-- )
 		return nil
 	end
 

@@ -1,10 +1,11 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
+
+local PreviewUtils = require(ReplicatedStorage:WaitForChild("PreviewUtils"))
+local spawnEvent = ReplicatedStorage:WaitForChild("SpawnAnimalEvent")
 
 local LocalPlayer = Players.LocalPlayer
 local mouse = LocalPlayer:GetMouse()
-local spawnEvent = ReplicatedStorage:WaitForChild("SpawnAnimalEvent")
 
 local previewModel = nil
 local renderConnection = nil
@@ -23,20 +24,8 @@ local function cleanupPreview()
 	isWaitingForServer = false
 end
 
-local function setupPreviewVisuals(model)
-	for _, part in ipairs(model:GetDescendants()) do
-		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
-			part.Transparency = 0.5
-			part.CanCollide = false
-			part.CastShadow = false
-		end
-	end
-end
-
 local function handleEquippedTool(tool: Tool)
 	local templateName = tool:GetAttribute("TemplateName")
-	-- local folderName = tool:GetAttribute("TemplateFolder")
-	local folderName = ReplicatedStorage:FindFirstChild("Animals") and "Animals" or nil
 
 	-- Double-check safety fallback
 	if not templateName then
@@ -44,10 +33,8 @@ local function handleEquippedTool(tool: Tool)
 		return
 	end
 
-	local targetFolder = ReplicatedStorage:FindFirstChild(folderName)
-	local sourceModel = targetFolder and targetFolder:FindFirstChild(templateName)
-
-	if not sourceModel or not sourceModel:IsA("Model") then
+	local sourceModel = PreviewUtils.resolveTemplate("Animals", templateName)
+	if not sourceModel then
 		warn(string.format("❌ Invalid preview template asset for tool '%s'", tool.Name))
 		return
 	end
@@ -55,31 +42,18 @@ local function handleEquippedTool(tool: Tool)
 	cleanupPreview()
 
 	-- Set up visual asset clone frame
-	previewModel = sourceModel:Clone()
-	setupPreviewVisuals(previewModel)
+	previewModel = PreviewUtils.createGhost(sourceModel)
 	previewModel.Parent = workspace
 	mouse.TargetFilter = previewModel
 
-	renderConnection = RunService.RenderStepped:Connect(function()
-		if previewModel and mouse and not isWaitingForServer then
-			local clickPosition = mouse.Hit.Position
-			local heightOffset = previewModel:GetExtentsSize().Y / 2
-			local finalPosition = clickPosition + Vector3.new(0, heightOffset, 0)
-
-			previewModel:PivotTo(CFrame.new(finalPosition))
-		end
-	end)
+	renderConnection = PreviewUtils.followMouse(previewModel, mouse)
 
 	activeToolConnection = tool.Activated:Connect(function()
 		if mouse and previewModel and not isWaitingForServer then
 			local clickPosition = mouse.Hit.Position
 			isWaitingForServer = true
 
-			for _, part in ipairs(previewModel:GetDescendants()) do
-				if part:IsA("BasePart") then
-					part.Transparency = 1
-				end
-			end
+			PreviewUtils.setGhostTransparency(previewModel, 1)
 
 			spawnEvent:FireServer(clickPosition)
 		end
@@ -98,11 +72,7 @@ spawnEvent.OnClientEvent:Connect(function(success: boolean)
 		-- Placement denied! Restore visual opacity so player can re-try placing
 		isWaitingForServer = false
 		if previewModel then
-			for _, part in ipairs(previewModel:GetDescendants()) do
-				if part:IsA("BasePart") then
-					part.Transparency = 0.5
-				end
-			end
+			PreviewUtils.setGhostTransparency(previewModel, 0.5)
 		end
 	end
 end)

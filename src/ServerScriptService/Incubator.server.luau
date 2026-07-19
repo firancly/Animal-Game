@@ -2,6 +2,8 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 
+local ToolUtils = require(ReplicatedStorage:WaitForChild("ToolUtils"))
+
 ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	if prompt.Name ~= "IncubatePrompt" then
 		return
@@ -60,7 +62,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	activeTool:Destroy() -- Remove the tool from the player's inventory
 
 	-- Clone the egg template and parent it to the incubator
-	local targetCFrame = incubator:GetPivot() * CFrame.new(0, 2, 0) -- Position the egg above the incubator
+	local targetCFrame = incubator:GetPivot() * CFrame.new(0, 1, 0) -- Position the egg above the incubator
 
 	local eggClone = eggTemplate:Clone()
 	eggClone:PivotTo(targetCFrame)
@@ -86,6 +88,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 		local efficiency = incubator:GetAttribute("Efficiency") or 1
 		local adjustedTime = incubationTime / efficiency
 
+		-- Scale the egg up over time to simulate growth
 		eggClone:ScaleTo(0.2)
 
 		local elapsed = 0
@@ -99,6 +102,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 			eggClone:ScaleTo(currentScale)
 		end
 
+		-- Once incubation is complete, mark the egg as ready and add a hatch prompt
 		if eggClone.Parent then
 			print(string.format("%s's egg finished incubating at %sx speed modifier!", player.Name, efficiency))
 
@@ -138,16 +142,8 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 
 	-- Give the player the animal tool and clean up the egg
 	local animalType = eggClone:GetAttribute("AnimalType")
-	local animalToolsFolder = ReplicatedStorage:FindFirstChild("AnimalTools")
-	local toolTemplate = animalToolsFolder and animalToolsFolder:FindFirstChild(animalType)
 
-	if not toolTemplate then
-		warn(string.format("Animal tool '%s' not found in AnimalTools folder!", animalType))
-		return
-	end
-
-	local toolClone = toolTemplate:Clone()
-	toolClone.Parent = player.Backpack
+	ToolUtils.createAnimalTool(animalType, animalType).Parent = player.Backpack
 
 	eggClone:Destroy()
 end)
