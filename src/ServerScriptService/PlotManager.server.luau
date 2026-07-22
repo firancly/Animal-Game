@@ -1,15 +1,18 @@
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FarmsFolder = workspace:WaitForChild("Farms")
 
--- Memory cache to store assignments: [Player] = PlotInstance
+local PlotManager = require(ReplicatedStorage.PlotManager)
+
+-- [Player] = PlotInstance
 local assignedPlots = {}
 
 -- Helper: Find a plot that isn't owned by anyone yet
 local function getAvailablePlot()
 	for _, plot in ipairs(FarmsFolder:GetChildren()) do
 		-- If a plot doesn't have an owner attribute assigned, it's free real estate!
-		if not plot:GetAttribute("OwnerUserId") then
+		if plot:GetAttribute("OwnerUserId") == "" then
 			return plot
 		end
 	end
@@ -46,9 +49,7 @@ local function onPlayerRemoving(player: Player)
 		-- 2. Clear out any remaining spawned animals belonging to this plot so it's clean
 		-- (Since animals are tagged "WanderingAnimal", we wipe them from this specific workspace tree)
 		for _, descendant in ipairs(playerPlot:GetDescendants()) do
-			if
-				descendant:IsA("Model") and game:GetService("CollectionService"):HasTag(descendant, "WanderingAnimal")
-			then
+			if descendant:IsA("Model") and game:GetService("CollectionService"):HasTag(descendant, "Animal") then
 				descendant:Destroy()
 			end
 		end

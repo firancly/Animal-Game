@@ -2,7 +2,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 
-local ToolUtils = require(ReplicatedStorage:WaitForChild("ToolUtils"))
+local ToolUtils = require(ReplicatedStorage.ToolUtils)
 
 ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	if prompt.Name ~= "IncubatePrompt" then
@@ -49,12 +49,18 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	end
 
 	-- Get the egg template to display on the incubator
-	local eggFolder = ReplicatedStorage:FindFirstChild("PreviewEggs")
+	local eggFolder = ReplicatedStorage:FindFirstChild("Eggs")
 	local templateName = activeTool:GetAttribute("TemplateName") -- Name of the egg template to spawn
 	local eggTemplate = eggFolder and eggFolder:FindFirstChild(templateName)
 
 	if not eggTemplate then
-		warn(string.format("Egg template '%s' not found in PreviewEggs folder!", templateName))
+		warn(
+			string.format(
+				"Egg template '%s' not found in %s folder!",
+				templateName,
+				eggFolder and eggFolder.Name or "Unknown"
+			)
+		)
 		return
 	end
 
@@ -102,7 +108,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 			eggClone:ScaleTo(currentScale)
 		end
 
-		-- Once incubation is complete, mark the egg as ready and add a hatch prompt
+		-- Once incubation is complete mark the egg as ready and add a hatch prompt
 		if eggClone.Parent then
 			print(string.format("%s's egg finished incubating at %sx speed modifier!", player.Name, efficiency))
 
@@ -117,7 +123,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 				hatchPrompt.HoldDuration = 0.5
 				hatchPrompt.MaxActivationDistance = 10
 				hatchPrompt.RequiresLineOfSight = true
-				hatchPrompt.Parent = eggPrimaryPart
+				hatchPrompt.Parent = eggClone.Parent
 			else
 				warn(string.format("No primary part set for %s's egg!", player.Name))
 			end
@@ -130,7 +136,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 		return
 	end
 
-	local eggClone = prompt:FindFirstAncestorOfClass("Model")
+	local eggClone = prompt.Parent:FindFirstChildOfClass("Model")
 	if not eggClone then
 		return
 	end
@@ -145,7 +151,19 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 
 	ToolUtils.createAnimalTool(animalType, animalType).Parent = player.Backpack
 
+	local incubator = eggClone.Parent :: Model?
+	if incubator then
+		local currentCount = incubator:GetAttribute("CurrentItems")
+		incubator:SetAttribute("CurrentItems", math.max(0, currentCount - 1))
+	end
+
 	eggClone:Destroy()
+	prompt:Destroy()
+
+	local incubatePrompt = incubator:FindFirstChild("IncubatePrompt") :: ProximityPrompt?
+	if incubatePrompt then
+		incubatePrompt.Enabled = true
+	end
 end)
 
 CollectionService:GetInstanceRemovedSignal("IncubatingItem"):Connect(function(destroyedItem)
@@ -158,7 +176,7 @@ CollectionService:GetInstanceRemovedSignal("IncubatingItem"):Connect(function(de
 		local newCount = math.max(0, currentCount - 1)
 		incubator:SetAttribute("CurrentItems", newCount)
 
-		-- Turn the prompt back on if space just freed up!
+		-- Turn the prompt back on if space is available
 		if newCount < maxAllowed then
 			local prompt = incubator:FindFirstChild("IncubatePrompt") :: ProximityPrompt?
 			if prompt then

@@ -85,7 +85,7 @@ local function setupCharacterTracking(character)
 				handleEquippedTool(child)
 			else
 				-- Optional: Handle tools without previews here (like swinging a sword or drinking a potion)
-				print(string.format("🥚 Equipped standard tool '%s' (No preview required)", child.Name))
+				-- print(string.format("🥚 Equipped standard tool '%s' (No preview required)", child.Name))
 			end
 		end
 	end)

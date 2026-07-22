@@ -1,16 +1,35 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local EggConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("EggConfig"))
+local buyEggEvent = ReplicatedStorage:WaitForChild("BuyEggRequest")
+
 local LocalPlayer = Players.LocalPlayer
 local ScreenGui = script.Parent :: ScreenGui
 
--- 1. EGG DATA CONFIGURATION (Styled for your Garden theme)
-local EGG_DATA = {
-	{ Name = "Dogg Egg", Price = 500, Rarity = "Common", Color = Color3.fromRGB(130, 200, 130) },
-	{ Name = "Cat Egg", Price = 1200, Rarity = "Uncommon", Color = Color3.fromRGB(120, 160, 220) },
-	{ Name = "Cow Egg", Price = 3500, Rarity = "Rare", Color = Color3.fromRGB(200, 100, 220) },
-	{ Name = "Mystic Phoenix Egg", Price = 9000, Rarity = "Epic", Color = Color3.fromRGB(220, 130, 50) },
-}
+-- 1. EGG DATA CONFIGURATION — built from EggConfig, in the order the shop should list them
+local EGG_ORDER = { "Dogg", "Penguin", "Lion" }
+
+local function buildEggData()
+	local eggData = {}
+	for _, eggType in ipairs(EGG_ORDER) do
+		local config = EggConfig[eggType]
+		if config then
+			table.insert(eggData, {
+				EggType = eggType,
+				Name = config.DisplayName,
+				Price = config.Price,
+				Rarity = config.Rarity,
+				Color = config.Color,
+			})
+		else
+			warn(string.format("⚠️ EggConfig has no entry for '%s'", eggType))
+		end
+	end
+	return eggData
+end
+
+local EGG_DATA = buildEggData()
 
 local restockTimeLeft = 300 -- 5 minutes
 
@@ -191,9 +210,7 @@ local function populateShopRows()
 
 		-- Click Handler Hooks
 		buyButton.MouseButton1Click:Connect(function()
-			print("🥚 [Fired Client Request] Hatching egg profile:", data.Name)
-			-- Path down your RemoteFunction pipeline later:
-			-- game.ReplicatedStorage.HatchAnimalRequest:InvokeServer(data.Name)
+			buyEggEvent:FireServer(data.EggType)
 		end)
 
 		rowFrame.Parent = itemScroller

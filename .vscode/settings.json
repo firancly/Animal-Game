@@ -4,5 +4,5 @@
     "editor.formatOnSave": true
   },
   "stylua.targetReleaseVersion": "latest",
-  "discord.enabled": false
+  "discord.enabled": true
 }
