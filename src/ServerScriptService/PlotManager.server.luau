@@ -1,9 +1,6 @@
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FarmsFolder = workspace:WaitForChild("Farms")
-
-local PlotManager = require(ReplicatedStorage.PlotManager)
 
 -- [Player] = PlotInstance
 local assignedPlots = {}

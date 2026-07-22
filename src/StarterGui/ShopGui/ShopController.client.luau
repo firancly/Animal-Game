@@ -36,7 +36,7 @@ local restockTimeLeft = 300 -- 5 minutes
 -- 2. THE MAIN COZY GARDEN FRAME ASSEMBLY
 local ShopFrame = Instance.new("Frame")
 ShopFrame.Name = "GardenEggShopFrame"
-ShopFrame.Size = UDim2.new(0, 460, 0, 520)
+ShopFrame.Size = UDim2.fromOffset(460, 520)
 ShopFrame.Position = UDim2.new(0.5, -230, 0.5, -260)
 ShopFrame.BackgroundColor3 = Color3.fromRGB(46, 35, 28) -- Deep Rich Terracotta Brown
 ShopFrame.BorderSizePixel = 0
@@ -58,7 +58,7 @@ frameStroke.Parent = ShopFrame
 local headerBar = Instance.new("Frame")
 headerBar.Name = "HeaderBar"
 headerBar.Size = UDim2.new(1, -24, 0, 60)
-headerBar.Position = UDim2.new(0, 12, 0, 12)
+headerBar.Position = UDim2.fromOffset(12, 12)
 headerBar.BackgroundColor3 = Color3.fromRGB(46, 117, 74) -- Vibrant Foliage Green
 headerBar.BorderSizePixel = 0
 headerBar.Parent = ShopFrame

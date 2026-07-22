@@ -15,16 +15,26 @@ function PlotUtils.isPointInPlot(point: Vector3, plotPart: Part): boolean
 	return math.abs(localPoint.X) <= halfX and math.abs(localPoint.Z) <= halfZ
 end
 
+function PlotUtils.getPlotForPlayer(player: Player): Instance?
+	local farmsFolder = workspace:FindFirstChild("Farms")
+	if not farmsFolder then
+		return nil
+	end
+
+	local userIdString = tostring(player.UserId)
+	for _, plot in ipairs(farmsFolder:GetChildren()) do
+		if plot:GetAttribute("OwnerUserId") == userIdString then
+			return plot
+		end
+	end
+
+	return nil
+end
+
 -- Locate the Farm part belonging to a specific player
 function PlotUtils.getPlayerFarmPart(player: Player): Part?
-	local farmsFolder = workspace:FindFirstChild("Farms")
-	local playerPlotFolder = farmsFolder
-		and (farmsFolder:FindFirstChild(player.Name) or farmsFolder:FindFirstChild("Ow0"))
-
-	if playerPlotFolder then
-		return playerPlotFolder:FindFirstChild("Farm") :: Part?
-	end
-	return nil
+	local plot = PlotUtils.getPlotForPlayer(player)
+	return plot and plot:FindFirstChild("Farm") :: BasePart?
 end
 
 return PlotUtils
