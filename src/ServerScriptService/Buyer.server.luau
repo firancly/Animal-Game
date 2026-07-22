@@ -5,8 +5,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PlotUtils = require(ReplicatedStorage.PlotUtils)
 local FarmConfg = require(ReplicatedStorage.Configs.FarmConfig)
 
+local buyerOfferEvent = ReplicatedStorage:WaitForChild("BuyerOfferEvent")
+
 local CHECK_INTERVAL = 5
 local BUYER_SPAWN_CHANCE = 100 -- % chance every cycle
+local OFFER_TIMEOUT = 65 -- seconds to wait for a response before the buyer gives up
 
 local buyerFlag = false
 
@@ -58,11 +61,61 @@ function spawnBuyerForPlayer(player: Player)
 
 	CollectionService:AddTag(newFarmer, "Buyer")
 
-	-- Set the target animals tag to offer animal remove Animal tag
+	-- Set the target animals tag to offer animal remove Animal tag to stop it from moving
 	CollectionService:RemoveTag(targetAnimal, "Animal")
 	CollectionService:AddTag(targetAnimal, "Offer")
 
 	buyerFlag = true
+
+	local targetPosition = targetAnimal:GetPivot().Position
+	local humanoid = newFarmer.Humanoid
+
+	print("WAlking")
+	humanoid:MoveTo(Vector3.new(targetPosition.X, rootPart.Position.Y, targetPosition.Z))
+
+	task.spawn(function()
+		humanoid.MoveToFinished:Wait()
+
+		-- Show the offer UI to the owning player and wait for their response
+		buyerOfferEvent:FireClient(player, {
+			BuyerName = selectedProfile.Name,
+			AnimalName = targetAnimal.Name,
+			AnimalType = targetAnimal:GetAttribute("AnimalType"),
+			Price = finalPrice,
+		})
+
+		local responseReceived = false
+		local accepted = false
+
+		local connection
+		connection = buyerOfferEvent.OnServerEvent:Connect(function(respondingPlayer, response)
+			if respondingPlayer == player then
+				accepted = response == true
+				responseReceived = true
+			end
+		end)
+
+		local waited = 0
+		while not responseReceived and waited < OFFER_TIMEOUT do
+			task.wait(0.5)
+			waited += 0.5
+		end
+		connection:Disconnect()
+
+		if accepted then
+			print(`{selectedProfile.Name} bought {player.Name}'s {targetAnimal.Name} for {finalPrice}`)
+			-- Pay the player once currency system exists
+			targetAnimal:Destroy()
+		else
+			-- Declined or timed out — give the animal back its normal behavior
+			CollectionService:RemoveTag(targetAnimal, "Offer")
+			CollectionService:AddTag(targetAnimal, "Animal")
+		end
+
+		newFarmer:Destroy() -- later make the farmer carry the animal out the spawn gate
+
+		buyerFlag = false
+	end)
 end
 
 task.spawn(function()

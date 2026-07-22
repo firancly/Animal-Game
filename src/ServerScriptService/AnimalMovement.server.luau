@@ -29,12 +29,13 @@ end
 local function startTrackedWander(animal: Model, rootPart: BasePart, humanoid: Humanoid)
 	trackedAnimals[animal] = true
 
-	-- Movement: single authoritative MoveTo source, only bothers pathing while the owner is nearby
 	task.spawn(function()
 		while trackedAnimals[animal] do
 			local playerName = animal:GetAttribute(PLAYER_ATTRIBUTE)
 			local owner = playerName and Players:FindFirstChild(playerName)
-			local ownerRoot = owner and owner.Character and owner.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local ownerRoot = owner
+				and owner.Character
+				and owner.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 
 			if ownerRoot then
 				local distance = (ownerRoot.Position - rootPart.Position).Magnitude
@@ -73,6 +74,12 @@ end
 CollectionService:GetInstanceAddedSignal(ANIMAL_TAG):Connect(onAnimalAdded)
 CollectionService:GetInstanceRemovedSignal(ANIMAL_TAG):Connect(function(animal)
 	trackedAnimals[animal] = nil
+
+	local humanoid = animal:IsA("Model") and animal:FindFirstChild("Humanoid") :: Humanoid?
+	local rootPart = animal:IsA("Model") and animal:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if humanoid and rootPart then
+		humanoid:MoveTo(rootPart.Position)
+	end
 end)
 
 for _, animal in ipairs(CollectionService:GetTagged(ANIMAL_TAG)) do
