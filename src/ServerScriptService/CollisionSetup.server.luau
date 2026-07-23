@@ -4,6 +4,7 @@ local PhysicsService = game:GetService("PhysicsService")
 local ANIMALS_GROUP = "Animals"
 local GROUND_GROUP = "Ground"
 local PLAYERS_GROUP = "Players"
+local FARMERS_GROUP = "Farmers"
 
 local function registerGroup(name: string)
 	-- Errors if the group already exists (e.g. after a server restart in Studio) — safe to ignore
@@ -15,10 +16,12 @@ end
 registerGroup(ANIMALS_GROUP)
 registerGroup(GROUND_GROUP)
 registerGroup(PLAYERS_GROUP)
+registerGroup(FARMERS_GROUP)
 
 PhysicsService:CollisionGroupSetCollidable(ANIMALS_GROUP, GROUND_GROUP, true)
 PhysicsService:CollisionGroupSetCollidable(ANIMALS_GROUP, ANIMALS_GROUP, false)
 PhysicsService:CollisionGroupSetCollidable(ANIMALS_GROUP, PLAYERS_GROUP, false)
+PhysicsService:CollisionGroupSetCollidable(ANIMALS_GROUP, FARMERS_GROUP, false)
 
 -- Assign every plot's ground part to the Ground group
 local farmsFolder = workspace:FindFirstChild("Farms")

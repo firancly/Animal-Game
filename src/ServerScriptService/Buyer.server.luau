@@ -40,6 +40,13 @@ function spawnBuyerForPlayer(player: Player)
 	local newFarmer = farmerTemplate:Clone()
 	newFarmer.Parent = playerPlot
 
+	-- Set collission group to not get hit by animals
+	for _, part in ipairs(newFarmer:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.CollisionGroup = "Farmers"
+		end
+	end
+
 	local profiles = { "GenerousGeorge", "CheapCharlie" }
 	local selectedProfile = FarmConfg.BuyerTypes[profiles[math.random(1, #profiles)]]
 

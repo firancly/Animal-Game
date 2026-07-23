@@ -79,6 +79,24 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	eggClone:SetAttribute("AnimalType", animalType)
 	CollectionService:AddTag(eggClone, "IncubatingItem")
 
+	-- Captures `incubator` via closure instead of re-deriving it from the item
+	-- after destruction — Destroy() unparents the instance, so anything reading
+	-- destroyedItem.Parent afterward (e.g. a GetInstanceRemovedSignal listener) sees nil.
+	eggClone.Destroying:Connect(function()
+		local liveCount = incubator:GetAttribute("CurrentItems")
+		local liveMax = incubator:GetAttribute("MaxItems")
+
+		local updatedCount = math.max(0, liveCount - 1)
+		incubator:SetAttribute("CurrentItems", updatedCount)
+
+		if updatedCount < liveMax then
+			local incubatePrompt = incubator:FindFirstChild("IncubatePrompt") :: ProximityPrompt?
+			if incubatePrompt then
+				incubatePrompt.Enabled = true
+			end
+		end
+	end)
+
 	-- Increment the incubator's current item count
 	local newCount = currentCount + 1
 	incubator:SetAttribute("CurrentItems", newCount)
@@ -151,37 +169,6 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 
 	ToolUtils.createAnimalTool(animalType, animalType).Parent = player.Backpack
 
-	local incubator = eggClone.Parent :: Model?
-	if incubator then
-		local currentCount = incubator:GetAttribute("CurrentItems")
-		incubator:SetAttribute("CurrentItems", math.max(0, currentCount - 1))
-	end
-
 	eggClone:Destroy()
 	prompt:Destroy()
-
-	local incubatePrompt = incubator:FindFirstChild("IncubatePrompt") :: ProximityPrompt?
-	if incubatePrompt then
-		incubatePrompt.Enabled = true
-	end
-end)
-
-CollectionService:GetInstanceRemovedSignal("IncubatingItem"):Connect(function(destroyedItem)
-	local incubator = destroyedItem.Parent :: Model?
-	if incubator then
-		local currentCount = incubator:GetAttribute("CurrentItems")
-		local maxAllowed = incubator:GetAttribute("MaxItems")
-
-		-- Safe countdown state update
-		local newCount = math.max(0, currentCount - 1)
-		incubator:SetAttribute("CurrentItems", newCount)
-
-		-- Turn the prompt back on if space is available
-		if newCount < maxAllowed then
-			local prompt = incubator:FindFirstChild("IncubatePrompt") :: ProximityPrompt?
-			if prompt then
-				prompt.Enabled = true
-			end
-		end
-	end
 end)
