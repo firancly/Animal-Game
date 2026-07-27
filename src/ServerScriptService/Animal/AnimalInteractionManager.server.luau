@@ -65,7 +65,8 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 		)
 	else
 		warn(
-			"❌ Could not find a matching egg tool in ReplicatedStorage.AnimalTools for type: " .. tostring(animalType)
+			"❌ Could not find a matching animal tool in ReplicatedStorage.AnimalTools for type: "
+				.. tostring(animalType)
 		)
 	end
 end)

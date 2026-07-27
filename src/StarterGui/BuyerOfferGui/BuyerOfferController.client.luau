@@ -41,6 +41,7 @@ detailsLabel.Size = UDim2.new(1, -24, 0, 70)
 detailsLabel.Position = UDim2.fromOffset(12, 54)
 detailsLabel.BackgroundTransparency = 1
 detailsLabel.Text = ""
+detailsLabel.RichText = true
 detailsLabel.TextColor3 = Color3.fromRGB(222, 184, 135)
 detailsLabel.Font = Enum.Font.SourceSans
 detailsLabel.TextSize = 18
@@ -95,11 +96,27 @@ end)
 
 -- 3. SHOW THE OFFER WHEN THE SERVER SENDS ONE
 buyerOfferEvent.OnClientEvent:Connect(function(offer)
+	local percentText = ""
+	if offer.BasePrice and offer.BasePrice > 0 then
+		local percentDiff = ((offer.Price - offer.BasePrice) / offer.BasePrice) * 100
+		local isGoodDeal = percentDiff >= 0
+		local color = isGoodDeal and Color3.fromRGB(80, 220, 100) or Color3.fromRGB(230, 90, 90)
+		local sign = isGoodDeal and "+" or ""
+
+		percentText = string.format(
+			' <font color="#%s">(%s%d%%)</font>',
+			color:ToHex(),
+			sign,
+			math.round(percentDiff)
+		)
+	end
+
 	detailsLabel.Text = string.format(
-		"%s wants to buy your %s for $%d.",
+		"%s wants to buy your %s for $%d%s.",
 		tostring(offer.BuyerName),
 		tostring(offer.AnimalType or offer.AnimalName),
-		offer.Price
+		offer.Price,
+		percentText
 	)
 	offerFrame.Visible = true
 end)

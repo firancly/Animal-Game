@@ -50,4 +50,22 @@ function AnimationFetcher.loadWalkTrack(animal: Model, humanoid: Humanoid): Anim
 	return track
 end
 
+-- Loads every Animation instance found directly inside `folder`, keyed by its
+-- Name (e.g. a "Walk" Animation becomes tracks.Walk). KeyframeSequences (raw,
+-- unpublished Animation Editor saves) aren't playable this way — publish them
+-- via the Animation Editor first to get a real AnimationId, then place the
+-- resulting Animation instance (not the KeyframeSequence) in this folder.
+function AnimationFetcher.loadTracksFromFolder(folder: Folder, humanoid: Humanoid): { [string]: AnimationTrack }
+	local animator = getAnimator(humanoid)
+	local tracks = {}
+
+	for _, child in ipairs(folder:GetChildren()) do
+		if child:IsA("Animation") then
+			tracks[child.Name] = animator:LoadAnimation(child)
+		end
+	end
+
+	return tracks
+end
+
 return AnimationFetcher

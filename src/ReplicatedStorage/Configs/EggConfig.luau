@@ -5,21 +5,21 @@
 local EggConfig = {
 	Dogg = {
 		DisplayName = "Dogg Egg",
-		Price = 500,
+		Price = 25,
 		Rarity = "Common",
 		Color = Color3.fromRGB(130, 200, 130),
 	},
 
 	Penguin = {
 		DisplayName = "Penguin Egg",
-		Price = 1200,
+		Price = 75,
 		Rarity = "Uncommon",
 		Color = Color3.fromRGB(120, 160, 220),
 	},
 
 	Lion = {
 		DisplayName = "Lion Egg",
-		Price = 3500,
+		Price = 200,
 		Rarity = "Rare",
 		Color = Color3.fromRGB(200, 100, 220),
 	},

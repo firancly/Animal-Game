@@ -1,6 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EggConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("EggConfig"))
+local CurrencyState = require(script.Parent.Currency.CurrencyState)
 local buyEggEvent = ReplicatedStorage:WaitForChild("BuyEggRequest")
 
 buyEggEvent.OnServerEvent:Connect(function(player: Player, eggType: string)
@@ -10,14 +11,17 @@ buyEggEvent.OnServerEvent:Connect(function(player: Player, eggType: string)
 		return
 	end
 
-	-- TODO: check and deduct player currency once a currency system exists. Right
-	-- now this grants the tool unconditionally buying is free.
+	if not CurrencyState.deductCurrency(player, config.Price) then
+		warn(string.format("⚠️ %s doesn't have enough coins for %s (needs %d)", player.Name, eggType, config.Price))
+		return
+	end
 
 	local eggToolsFolder = ReplicatedStorage:FindFirstChild("EggTools")
 	local toolTemplate = eggToolsFolder and eggToolsFolder:FindFirstChild(eggType .. "Egg")
 
 	if not toolTemplate then
 		warn(string.format("⚠️ No tool found in EggTools for egg type '%s'", eggType))
+		CurrencyState.addCurrency(player, config.Price) -- refund since nothing was actually granted
 		return
 	end
 

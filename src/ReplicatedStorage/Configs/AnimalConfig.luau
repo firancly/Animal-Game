@@ -21,16 +21,16 @@ local AnimalConfig = {
 		WalkAnimationId = "", -- TODO: fill in
 		MinWeight = 5,
 		MaxWeight = 20,
-		BasePrice = 0, -- TODO: set price
-		PricePerWeight = 0, -- TODO: set price
+		BasePrice = 220, -- TODO: set price
+		PricePerWeight = 3.0, -- TODO: set price
 	},
 
 	Penguin = {
 		WalkAnimationId = "rbxassetid://109507315801634",
 		MinWeight = 5,
 		MaxWeight = 20,
-		BasePrice = 0, -- TODO: set price
-		PricePerWeight = 0, -- TODO: set price
+		BasePrice = 90, -- TODO: set price
+		PricePerWeight = 6.0, -- TODO: set price
 	},
 
 	Cat = {

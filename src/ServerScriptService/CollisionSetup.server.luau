@@ -22,6 +22,7 @@ PhysicsService:CollisionGroupSetCollidable(ANIMALS_GROUP, GROUND_GROUP, true)
 PhysicsService:CollisionGroupSetCollidable(ANIMALS_GROUP, ANIMALS_GROUP, false)
 PhysicsService:CollisionGroupSetCollidable(ANIMALS_GROUP, PLAYERS_GROUP, false)
 PhysicsService:CollisionGroupSetCollidable(ANIMALS_GROUP, FARMERS_GROUP, false)
+PhysicsService:CollisionGroupSetCollidable(PLAYERS_GROUP, FARMERS_GROUP, false)
 
 -- Assign every plot's ground part to the Ground group
 local farmsFolder = workspace:FindFirstChild("Farms")

@@ -4,11 +4,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlotUtils = require(ReplicatedStorage.PlotUtils)
 local FarmConfg = require(ReplicatedStorage.Configs.FarmConfig)
+local AnimalConfig = require(ReplicatedStorage.Configs.AnimalConfig)
+local CurrencyState = require(script.Parent.Currency.CurrencyState)
+local AnimationFetcher = require(ReplicatedStorage.AnimationFetcher)
+
+local farmerAnimationsFolder = ReplicatedStorage:FindFirstChild("FarmerAnimations")
 
 local buyerOfferEvent = ReplicatedStorage:WaitForChild("BuyerOfferEvent")
 
 local CHECK_INTERVAL = 5
-local BUYER_SPAWN_CHANCE = 100 -- % chance every cycle
+local BUYER_SPAWN_CHANCE = 67 -- % chance every cycle
 local OFFER_TIMEOUT = 65 -- seconds to wait for a response before the buyer gives up
 
 local buyerFlag = false
@@ -53,7 +58,12 @@ function spawnBuyerForPlayer(player: Player)
 	newFarmer.Name = selectedProfile.Name
 	print(`Spawning buyer {selectedProfile.Name} for player {player.Name} targeting animal {targetAnimal.Name}`)
 
-	local finalPrice = 100
+	local animalType = targetAnimal:GetAttribute("AnimalType")
+	local animalWeight = targetAnimal:GetAttribute("Weight") or 0
+	local animalConfig = AnimalConfig[animalType]
+
+	local basePrice = animalConfig and (animalConfig.BasePrice + animalConfig.PricePerWeight * animalWeight) or 100
+	local finalPrice = math.round(basePrice * selectedProfile.PriceMultiplier)
 
 	newFarmer:SetAttribute("BuyerName", selectedProfile.Name)
 	newFarmer:SetAttribute("TargetAnimal", targetAnimal.Name)
@@ -77,6 +87,24 @@ function spawnBuyerForPlayer(player: Player)
 	local targetPosition = targetAnimal:GetPivot().Position
 	local humanoid = newFarmer.Humanoid
 
+	if farmerAnimationsFolder then
+		local farmerTracks = AnimationFetcher.loadTracksFromFolder(farmerAnimationsFolder, humanoid)
+		if farmerTracks.Walk then
+			farmerTracks.Walk.Looped = true
+			humanoid.Running:Connect(function(speed)
+				if speed > 0.1 then
+					if not farmerTracks.Walk.IsPlaying then
+						farmerTracks.Walk:Play()
+					end
+				else
+					if farmerTracks.Walk.IsPlaying then
+						farmerTracks.Walk:Stop()
+					end
+				end
+			end)
+		end
+	end
+
 	print("WAlking")
 	humanoid:MoveTo(Vector3.new(targetPosition.X, rootPart.Position.Y, targetPosition.Z))
 
@@ -89,6 +117,7 @@ function spawnBuyerForPlayer(player: Player)
 			AnimalName = targetAnimal.Name,
 			AnimalType = targetAnimal:GetAttribute("AnimalType"),
 			Price = finalPrice,
+			BasePrice = basePrice,
 		})
 
 		local responseReceived = false
@@ -111,7 +140,7 @@ function spawnBuyerForPlayer(player: Player)
 
 		if accepted then
 			print(`{selectedProfile.Name} bought {player.Name}'s {targetAnimal.Name} for {finalPrice}`)
-			-- Pay the player once currency system exists
+			CurrencyState.addCurrency(player, finalPrice)
 			targetAnimal:Destroy()
 		else
 			-- Declined or timed out — give the animal back its normal behavior
