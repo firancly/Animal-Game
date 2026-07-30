@@ -10,28 +10,6 @@ I built it as a learning project. Learnt inventory systems to see how those are 
 
 The server is the source of truth. It decides who owns what and what's equipped. The client just mirrors that and draws it. Anything the client asks for gets re checked on the server, because you can't trust the client.
 
-```
-SERVER (truth)                         CLIENT (mirror + view)
-┌────────────────────┐                 ┌────────────────────┐
-│ InventoryState     │                 │ Store              │
-│  items, equipped   │                 │  owned, equipped   │
-│ Operations         │                 │ InventoryUI        │
-│  add/remove/equip  │                 │  render + tabs     │
-│ Replicator/Actions │──RemoteEvent──▶ │ NetworkHandler     │
-│                    │◀─RemoteEvent────│  (requests)        │
-└────────────────────┘                 └────────────────────┘
-        ▲                                       │
-        └──── shared/Catalog (skin defs) ───────┘
-```
-
-Three flows, that's the whole thing:
-
-```
-join         → client asks for a snapshot → server sends it → store fills → UI draws
-server change → server sends a small delta → store updates → UI redraws
-click equip  → client asks server → server checks + equips → delta back → UI redraws
-```
-
 ## A few decisions worth knowing
 
 **Catalog holds all the static stuff.** Name, image, rarity, which slot a skin goes on. It lives in `shared/Catalog.ts`, keyed by `id`. An owned item is just `{ id, uuid }`, and anything else about it gets looked up from the catalog. That way a skin's image lives in exactly one place, and I never send images over the network since the client already has the catalog.
@@ -40,35 +18,22 @@ click equip  → client asks server → server checks + equips → delta back �
 
 **Updates are deltas, not full resyncs.** One RemoteEvent, tagged messages: `Init`, `Add`, `Remove`, `Equip`, `Unequip`. Only the thing that changed gets sent.
 
-## Files
+## Layout
 
-```
-src/
-├── shared/                     # both sides see this
-│   ├── Catalog.ts              # all skin definitions, WeaponSlot & Rarity enums, DEFAULT_SKINS
-│   ├── InventoryActions.ts     # shared payload types / action enum
-│   ├── Settings.ts             # leftover Stoway config, mostly dead (see the note at the bottom)
-│   └── types.ts                # odds and ends
-│
-├── server/
-│   ├── main.server.ts          # boots the service + chat commands for testing
-│   ├── Inventory/
-│   │   ├── index.ts            # InventoryService: player lifecycle, routes requests, ties ops to replication
-│   │   ├── Data/InventoryState.ts    # per player state (items, equipped)
-│   │   ├── Operations/Operations.ts  # add / remove / equip / unequip
-│   │   ├── Replication/actions.ts    # builds the payloads (flattens Maps for the wire)
-│   │   ├── Replication/replicator.ts # makes the remotes + the send functions
-│   │   └── Utils/uuid.ts             # GUID generator
-│   └── Currency/               # coins system, scaffolded but not done
-│
-└── client/
-    └── Inventory/
-        ├── NetworkHandler.client.ts  # the entry point, wires remotes to the store
-        ├── Store.ts                  # client copy of owned + equipped, pings the UI on change
-        └── InventoryUI.ts            # draws the grid, category tabs, equip buttons
-```
+Server: 
+- InventoryState ( items, equipped )
+- Operations (add/remove/equip)
+- Replicator/Actions
 
-Quick roblox-ts thing if you haven't hit it: a `.client.ts` file becomes a LocalScript and runs on its own, a plain `.ts` becomes a ModuleScript that only runs when something imports it. `NetworkHandler.client.ts` is the one that kicks off on the client.
+Client: 
+- Store (owned, equipped)
+- InventoryUI (render + tabs)
+- NetworkHandler (requests)
+
+Shared:
+- Catalog (skin definitions)
+- Remote events (for server to client and vice versa communication)
+
 
 ## Skins and slots
 
@@ -92,7 +57,7 @@ I built the whole thing bottom up and tested each layer with prints before wirin
 - **Saving.** Right now everything resets when you leave. This is the big one. Once DataStore is in, granting defaults moves behind a "new player?" check instead of running every join.
 - **Trading.** The `uuid` and the `tradeable` flag are already there waiting for it.
 - **Porting Weapons** Currently Catalog holds dummy date will need to update config with actual weapons data
-- **Currency / crates.** `Currency/` is stubbed out.
+- **Currency.** `Currency/` is stubbed out.
 - **The `Other` tab** in the UI has no slot behind it yet.
 
 ## About the weight system (commit `778d051`)
