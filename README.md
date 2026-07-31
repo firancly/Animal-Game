@@ -1,65 +1,45 @@
-# Duel Game Skin Inventory
+# Animal Game
 
-Cosmetic skin inventory for a Murderer vs Sheriff / Rivals style Roblox game. Written in [roblox-ts](https://roblox-ts.com/).
+Hatch eggs into animals, raise them on your own plot, and sell them to buyers who wander in to haggle.
 
-Everyone spawns with the same three weapons: a Rifle, a Revolver, and a Knife. You don't own or equip the weapons, they're always there. What you actually collect and equip is **skins**, one per weapon. So this whole thing is really a skin locker, not a bag of items.
+This is a small Roblox farming/tycoon game I'm building in Luau with [Rojo](https://rojo.space/). I started it to learn how a full server-authoritative game actually fits together: plots, an economy, spawning, physics ownership, and all the little systems that have to talk to each other without trusting the client. It's a work in progress, not a finished game, so expect some rough edges.
 
-I built it as a learning project. Learnt inventory systems to see how those are structured, then kept the good architectural ideas (server owns everything, delta replication, one file per operation) and threw out the parts a cosmetic game doesn't need.
+## Demo
 
-## How it's put together
+https://github.com/user-attachments/assets/f0708f75-9538-4fba-8758-7dc8c0a704ad
 
-The server is the source of truth. It decides who owns what and what's equipped. The client just mirrors that and draws it. Anything the client asks for gets re checked on the server, because you can't trust the client.
+Screenshots coming soon.
 
-## A few decisions worth knowing
+## What you do
 
-**Catalog holds all the static stuff.** Name, image, rarity, which slot a skin goes on. It lives in `shared/Catalog.ts`, keyed by `id`. An owned item is just `{ id, uuid }`, and anything else about it gets looked up from the catalog. That way a skin's image lives in exactly one place, and I never send images over the network since the client already has the catalog.
+You join and get handed a plot, and you start with 50 Coins. From there:
 
-**Everything runs on `id`. The `uuid` is just along for the ride.** Add, remove, equip all take an `id`. Each copy still gets a `uuid` so trading can point at one specific copy later (and so you can't dupe), but nothing uses it yet.
+1. Buy an egg from the shop. Right now that's a Dogg (25), a Penguin (75), or a Lion (200).
+2. Carry the egg to your incubator and hold the prompt. It slowly grows over a few seconds.
+3. Once it's ready, hatch it. You get the animal as a tool.
+4. Place the animal down somewhere on your plot and it starts wandering around.
+5. Every so often a buyer walks up and offers to buy one of your animals.
+6. Accept and get paid, or decline and let the animal keep grazing. The price depends on the animal's weight and how generous that particular buyer is.
+7. Spend the coins on more eggs, ideally rarer ones, and repeat.
 
-**Updates are deltas, not full resyncs.** One RemoteEvent, tagged messages: `Init`, `Add`, `Remove`, `Equip`, `Unequip`. Only the thing that changed gets sent.
+## Features
 
-## Layout
+* Per-player plots. You're assigned a farm when you join, you spawn on your own land, and it gets cleaned up and recycled when you leave.
+* An egg shop and incubator. Buy eggs, incubate them in real time (the egg visibly grows), then hatch them into animals.
+* Wandering animals. Placed animals roam their plot, and they quietly pause when their owner walks too far away, so we're not simulating pathfinding nobody's watching.
+* Buyers with personalities. Generous George pays 1.2x, Cheap Charlie pays 0.8x, and offers are priced off each animal's weight.
+* A working economy. Coins live in leaderstats, you spend them on eggs and earn them from sales, and it's all validated on the server.
 
-Server: 
-- InventoryState ( items, equipped )
-- Operations (add/remove/equip)
-- Replicator/Actions
+## Built with
 
-Client: 
-- Store (owned, equipped)
-- InventoryUI (render + tabs)
-- NetworkHandler (requests)
+* [Luau](https://luau.org/), Roblox's scripting language
+* [Rojo](https://rojo.space/), which syncs the game tree from these files into Studio
+* [Selene](https://kampfkarren.github.io/selene/) for linting
+* Roblox Studio for the actual editor and playtesting
 
-Shared:
-- Catalog (skin definitions)
-- Remote events (for server to client and vice versa communication)
+## Running it
 
+You'll need Rojo and Roblox Studio. From the project root:
 
-## Skins and slots
-
-Three slots: `Rifel`, `Revolver`, `Knife`. One equipped skin each. On join you get the `default_*` skin in every slot so nothing's ever empty. Defaults are `tradeable: false` and double as the "unequip" fallback.
-
-New skin = one new entry in `Catalog`. That's it.
-
-## Testing it
-
-No UI needed. There are chat commands in `main.server.ts`:
-
-- `add <id>` give yourself a skin, e.g. `add seer`
-- `remove <id>`
-- `equip <id>`
-- `get state` dump your inventory to the output
-
-I built the whole thing bottom up and tested each layer with prints before wiring any UI, which is why these exist.
-
-## TO-DO:
-
-- **Saving.** Right now everything resets when you leave. This is the big one. Once DataStore is in, granting defaults moves behind a "new player?" check instead of running every join.
-- **Trading.** The `uuid` and the `tradeable` flag are already there waiting for it.
-- **Porting Weapons** Currently Catalog holds dummy date will need to update config with actual weapons data
-- **Currency.** `Currency/` is stubbed out.
-- **The `Other` tab** in the UI has no slot behind it yet.
-
-## About the weight system (commit `778d051`)
-
-Early on I made a full survival/rpg inventory system: weight limits, stacking, hotbar and storage slots with gaps, dropping items on the ground, metadata parsing, all of it. Spent a good while on it. Then I rewrote it to a skin locker and it needs none of that. Skins have no weight, you never drop one in the world, there's no grid to manage. So I deleted the whole weight/stacking/slot layer and replaced it with the catalog + one skin per slot setup that's here now. `shared/Settings.ts` is the last scrap of that old version and it'll get removed. If you want to see that system go to commit `778d051`.
+```bash
+rojo serve
