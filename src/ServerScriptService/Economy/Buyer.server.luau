@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PlotUtils = require(ReplicatedStorage.PlotUtils)
 local FarmConfg = require(ReplicatedStorage.Configs.FarmConfig)
 local AnimalConfig = require(ReplicatedStorage.Configs.AnimalConfig)
-local CurrencyState = require(script.Parent.Currency.CurrencyState)
+local CurrencyState = require(script.Parent.Parent.Currency.CurrencyState)
 local AnimationFetcher = require(ReplicatedStorage.AnimationFetcher)
 
 local farmerAnimationsFolder = ReplicatedStorage:FindFirstChild("FarmerAnimations")

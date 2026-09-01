@@ -2,27 +2,34 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 
-local ToolUtils = require(ReplicatedStorage.ToolUtils)
+local ToolUtils = require(ReplicatedStorage:WaitForChild("ToolUtils"))
 
 ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	if prompt.Name ~= "IncubatePrompt" then
 		return
 	end
 
-	local incubator = prompt.Parent :: Model?
+	-- prompt can sit on a part inside the incubator, not just the model root
+	local incubator = prompt:FindFirstAncestorWhichIsA("Model") :: Model?
 	if not incubator then
 		return
 	end
 
-	-- Check if the incubator is owned by the player check attributes
-	local incubatorOwner = incubator:GetAttribute("Player")
+	-- claim it if nobody owns it yet (placement script may have missed this)
+	local incubatorOwner = incubator:GetAttribute("OwnerUserId")
 
-	if incubatorOwner ~= player.Name then
+	if incubatorOwner == nil or incubatorOwner == 0 or incubatorOwner == "" then
+		print(string.format("Incubator had no owner! Auto-assigning to %s (%d)", player.Name, player.UserId))
+		incubator:SetAttribute("OwnerUserId", player.UserId)
+		incubatorOwner = player.UserId
+	end
+
+	-- compare as strings to avoid number/string mismatches
+	if tostring(incubatorOwner) ~= tostring(player.UserId) then
 		warn(string.format("%s tried using an incubator they do not own!", player.Name))
 		return
 	end
 
-	-- Get tool from player
 	local character = player.Character
 	local activeTool = character and character:FindFirstChildOfClass("Tool")
 
@@ -31,15 +38,12 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 		return
 	end
 
-	-- Check if the tool has the correct tag
 	local acceptedTag = "Egg"
-
 	if not CollectionService:HasTag(activeTool, acceptedTag) then
 		warn(string.format("This incubator only accepts '%s' items!", acceptedTag))
 		return
 	end
 
-	-- Check if the incubator has space for more items
 	local maxAllowed = incubator:GetAttribute("MaxItems") or 1
 	local currentCount = incubator:GetAttribute("CurrentItems") or 0
 
@@ -48,71 +52,62 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 		return
 	end
 
-	-- Get the egg template to display on the incubator
-	local eggFolder = ReplicatedStorage:FindFirstChild("Eggs")
-	local templateName = activeTool:GetAttribute("TemplateName") -- Name of the egg template to spawn
-	local eggTemplate = eggFolder and eggFolder:FindFirstChild(templateName)
+	-- grab these before destroying the tool
+	local templateName = activeTool:GetAttribute("TemplateName")
+	local animalType = activeTool:GetAttribute("AnimalType")
 
-	if not eggTemplate then
-		warn(
-			string.format(
-				"Egg template '%s' not found in %s folder!",
-				templateName,
-				eggFolder and eggFolder.Name or "Unknown"
-			)
-		)
+	if not templateName or not animalType then
+		warn("Active tool is missing 'TemplateName' or 'AnimalType' attribute!")
 		return
 	end
 
-	local animalType = activeTool:GetAttribute("AnimalType") -- Save this for later use when hatching the egg
-	activeTool:Destroy() -- Remove the tool from the player's inventory
+	local eggFolder = ReplicatedStorage:FindFirstChild("Eggs")
+	local eggTemplate = eggFolder and eggFolder:FindFirstChild(templateName)
 
-	-- Clone the egg template and parent it to the incubator
-	local targetCFrame = incubator:GetPivot() * CFrame.new(0, 1, 0) -- Position the egg above the incubator
+	if not eggTemplate then
+		warn(string.format("Egg template '%s' not found in Eggs folder!", templateName))
+		return
+	end
 
+	activeTool:Destroy()
+
+	local targetCFrame = incubator:GetPivot() * CFrame.new(0, 1, 0)
 	local eggClone = eggTemplate:Clone()
 	eggClone:PivotTo(targetCFrame)
 	eggClone.Parent = incubator
 
-	-- Set attributes to track the egg's state
-	eggClone:SetAttribute("Player", player.Name)
+	eggClone:SetAttribute("Player", player.UserId)
 	eggClone:SetAttribute("AnimalType", animalType)
 	CollectionService:AddTag(eggClone, "IncubatingItem")
 
-	-- Captures `incubator` via closure instead of re-deriving it from the item
-	-- after destruction — Destroy() unparents the instance, so anything reading
-	-- destroyedItem.Parent afterward (e.g. a GetInstanceRemovedSignal listener) sees nil.
+	-- reset the incubator count when this egg goes away
 	eggClone.Destroying:Connect(function()
-		local liveCount = incubator:GetAttribute("CurrentItems")
-		local liveMax = incubator:GetAttribute("MaxItems")
+		local liveCount = incubator:GetAttribute("CurrentItems") or 0
+		local liveMax = incubator:GetAttribute("MaxItems") or 1
 
 		local updatedCount = math.max(0, liveCount - 1)
 		incubator:SetAttribute("CurrentItems", updatedCount)
 
 		if updatedCount < liveMax then
-			local incubatePrompt = incubator:FindFirstChild("IncubatePrompt") :: ProximityPrompt?
+			local incubatePrompt = incubator:FindFirstChild("IncubatePrompt", true) :: ProximityPrompt?
 			if incubatePrompt then
 				incubatePrompt.Enabled = true
 			end
 		end
 	end)
 
-	-- Increment the incubator's current item count
 	local newCount = currentCount + 1
 	incubator:SetAttribute("CurrentItems", newCount)
-
-	-- Remove prompt if full
 	if newCount >= maxAllowed then
 		prompt.Enabled = false
 	end
 
-	-- Start the incubation process in a separate task
+	-- grow the egg over time as it incubates
 	task.spawn(function()
 		local incubationTime = eggClone:GetAttribute("IncubationTime") or 10
 		local efficiency = incubator:GetAttribute("Efficiency") or 1
 		local adjustedTime = incubationTime / efficiency
 
-		-- Scale the egg up over time to simulate growth
 		eggClone:ScaleTo(0.2)
 
 		local elapsed = 0
@@ -126,10 +121,8 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 			eggClone:ScaleTo(currentScale)
 		end
 
-		-- Once incubation is complete mark the egg as ready and add a hatch prompt
+		-- done incubating, set up the hatch prompt
 		if eggClone.Parent then
-			print(string.format("%s's egg finished incubating at %sx speed modifier!", player.Name, efficiency))
-
 			eggClone:SetAttribute("Ready", true)
 
 			local eggPrimaryPart = eggClone.PrimaryPart or eggClone:FindFirstChildWhichIsA("BasePart", true)
@@ -140,8 +133,13 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 				hatchPrompt.ObjectText = "Egg"
 				hatchPrompt.HoldDuration = 0.5
 				hatchPrompt.MaxActivationDistance = 10
-				hatchPrompt.RequiresLineOfSight = true
-				hatchPrompt.Parent = eggClone.Parent
+				hatchPrompt.RequiresLineOfSight = false
+
+				hatchPrompt.Enabled = true
+
+				-- parent to the egg itself, not the incubator
+				hatchPrompt.Parent = eggPrimaryPart
+				print("HatchPrompt created and Enabled!")
 			else
 				warn(string.format("No primary part set for %s's egg!", player.Name))
 			end
@@ -149,26 +147,33 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	end)
 end)
 
+-- hatching
 ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	if prompt.Name ~= "HatchPrompt" then
 		return
 	end
 
-	local eggClone = prompt.Parent:FindFirstChildOfClass("Model")
-	if not eggClone then
+	-- walk up to the egg model
+	local eggClone = prompt:FindFirstAncestorWhichIsA("Model")
+	if not eggClone or not CollectionService:HasTag(eggClone, "IncubatingItem") then
 		return
 	end
 
-	if eggClone:GetAttribute("Player") ~= player.Name then
+	local eggOwner = eggClone:GetAttribute("Player")
+	if tostring(eggOwner) ~= tostring(player.UserId) then
 		warn(string.format("%s tried hatching an egg they do not own!", player.Name))
 		return
 	end
 
-	-- Give the player the animal tool and clean up the egg
 	local animalType = eggClone:GetAttribute("AnimalType")
 
-	ToolUtils.createAnimalTool(animalType, animalType).Parent = player.Backpack
+	if animalType then
+		local newAnimal = ToolUtils.createAnimalTool(animalType, animalType)
+		if newAnimal then
+			newAnimal.Parent = player.Backpack
+		end
+	end
 
+	-- destroying the egg also destroys the prompt and resets the incubator count
 	eggClone:Destroy()
-	prompt:Destroy()
 end)

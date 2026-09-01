@@ -1,7 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EggConfig = require(ReplicatedStorage:WaitForChild("Configs"):WaitForChild("EggConfig"))
-local CurrencyState = require(script.Parent.Currency.CurrencyState)
+local CurrencyState = require(script.Parent.Parent.Currency.CurrencyState)
 local buyEggEvent = ReplicatedStorage:WaitForChild("BuyEggRequest")
 
 buyEggEvent.OnServerEvent:Connect(function(player: Player, eggType: string)

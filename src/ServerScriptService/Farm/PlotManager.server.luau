@@ -9,7 +9,8 @@ local assignedPlots = {}
 local function getAvailablePlot()
 	for _, plot in ipairs(FarmsFolder:GetChildren()) do
 		-- If a plot doesn't have an owner attribute assigned, it's free real estate!
-		if plot:GetAttribute("OwnerUserId") == "" then
+		local ownerUserId = plot:GetAttribute("OwnerUserId")
+		if ownerUserId == "" or ownerUserId == nil then
 			return plot
 		end
 	end
@@ -40,8 +41,8 @@ local function onPlayerRemoving(player: Player)
 	local playerPlot = assignedPlots[player]
 
 	if playerPlot then
-		-- 1. Free up the metadata locks
-		playerPlot:SetAttribute("OwnerUserId", nil)
+		-- 1. Free up the metadata locks ("" not nil, so it stays available)
+		playerPlot:SetAttribute("OwnerUserId", "")
 
 		-- 2. Clear out any remaining spawned animals belonging to this plot so it's clean
 		-- (Since animals are tagged "WanderingAnimal", we wipe them from this specific workspace tree)

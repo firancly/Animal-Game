@@ -8,10 +8,12 @@
 
 # Artifacts
 /*.lock
-/*.rbxl
 /*.rbxlx
 /*.rbxm
 /*.rbxmx
+
+# Selene
+/roblox.yml
 
 # Misc
 .DS_Store
